@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx'
 // quedaba con un idMusica = "carpeta/archivo" (una ruta, no una clave
 // "CD:pista") -- estable para no duplicar música entre re-escaneos, pero
 // nunca coincide con la clave que usan las referencias a colección de
-// catálogos externos (ej. el PDF del CIMEB, o un .bio viejo con
+// catálogos externos (ej. el PDF de un catálogo de ejercicios, o un .bio viejo con
 // coleccion+nroCd+nroPista), así que esa música nunca se vinculaba por ahí
 // aunque fuera la misma. Este módulo intenta reconstruir la clave real de
 // dos formas, en orden de confianza:

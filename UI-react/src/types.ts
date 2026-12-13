@@ -4,9 +4,9 @@
 // reemplaza por Record<string, T> + arrays derivados, ver src/store/dataStore.ts.
 
 // De un ejercicio se guarda SOLO el nombre (+ grupo, etiquetas y las músicas
-// asociadas): el detalle/descripción y el origen (de qué catálogo del CIMEB
-// venía) se eliminaron a propósito por copyright -- no se pueden incluir los
-// textos de los catálogos. Los campos `detalle`/`origen` que puedan quedar en
+// asociadas): el detalle/descripción y el origen (de qué catálogo venía) se
+// eliminaron a propósito por copyright -- no se pueden incluir los textos de
+// los catálogos. Los campos `detalle`/`origen` que puedan quedar en
 // ejercicios guardados por versiones anteriores se descartan al cargar (ver
 // buildEjercicio en dataStore.ts).
 export interface EjercicioBase {

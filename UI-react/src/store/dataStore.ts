@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import ejerciciosData from '../data/ejercicios.generated'
-import ejerciciosCimeb2018Data from '../data/ejercicios-cimeb2018.generated'
 import gruposData from '../data/grupos.generated'
 import { getEjercicioId, getMusicaId, normalize } from '../lib/normalize'
 import { readLocalStorage, writeLocalStorage, removeLocalStorage } from '../lib/storage'
@@ -362,7 +361,10 @@ export const useDataStore = create<DataState>((set, get) => {
     const ejerciciosById: Record<string, Ejercicio> = {}
     const ejerciciosOrder: string[] = []
     const savedEjercicios = readLocalStorage<EjercicioBase[]>(STORAGE_KEYS.ejercicios)
-    const fuenteEjercicios = savedEjercicios ?? ejerciciosData
+    // Sin nada guardado se arranca del catálogo completo (ver
+    // src/data/ejercicios.generated.ts); sus músicas sugeridas se vinculan
+    // más abajo, una vez cargadas las colecciones.
+    const fuenteEjercicios = savedEjercicios ?? ejerciciosData.map((e) => e.ejercicio)
     // Si lo guardado todavía trae detalle/origen, buildEjercicio ya los
     // descarta y el snapshot se re-graba al final del init para sacarlos
     // también de localStorage.
@@ -423,23 +425,27 @@ export const useDataStore = create<DataState>((set, get) => {
       removeLocalStorage(STORAGE_KEYS.origenMigradoLegacy)
     }
 
-    // Seed del catálogo 2018: agrega los ejercicios que falten (SOLO el
-    // nombre y el grupo -- nada de detalle, ver types.ts) y vincula sus
-    // músicas contra las colecciones ya cargadas. El merge es incremental:
-    // ejercicios ya importados (con sus vínculos) no se tocan.
+    // Vincula las músicas que el catálogo sugiere para cada ejercicio contra
+    // las colecciones ya cargadas, creando el ejercicio si falta (así una
+    // instalación vieja recibe los ejercicios que el catálogo haya sumado
+    // después). Solo participan las entradas CON músicas sugeridas: las que
+    // no tienen nada que vincular no se re-agregan, para no resucitar un
+    // ejercicio que el usuario borró a propósito. El merge es incremental:
+    // ejercicios ya cargados (con sus vínculos) no se tocan.
     {
-      const porClave2018 = new Map<string, string>()
-      const porTitulo2018 = new Map<string, string[]>()
+      const porClave = new Map<string, string>()
+      const porTitulo = new Map<string, string[]>()
       for (const id of musicasOrder) {
         const m = musicasById[id]
         if (!m) continue
         const k = m.idMusica.match(/^(\d{1,3})[.\-:](\d{1,3})$/)
-        if (k) porClave2018.set(m.coleccion + '|' + parseInt(k[1], 10) + '|' + parseInt(k[2], 10), id)
+        if (k) porClave.set(m.coleccion + '|' + parseInt(k[1], 10) + '|' + parseInt(k[2], 10), id)
         const t = normalize(m.nombre)
-        if (t) porTitulo2018.set(t, [...(porTitulo2018.get(t) ?? []), id])
+        if (t) porTitulo.set(t, [...(porTitulo.get(t) ?? []), id])
       }
-      const coleccionesTocadas2018 = new Set<string>()
-      for (const entry of ejerciciosCimeb2018Data) {
+      const coleccionesTocadas = new Set<string>()
+      for (const entry of ejerciciosData) {
+        if (entry.musicas.length === 0) continue
         const ejId = getEjercicioId(entry.ejercicio.nombre)
         if (!ejerciciosById[ejId]) {
           const ejercicio = buildEjercicio(entry.ejercicio)
@@ -450,11 +456,11 @@ export const useDataStore = create<DataState>((set, get) => {
         for (const mu of entry.musicas) {
           let musicaId: string | null = null
           for (const r of mu.referencias) {
-            musicaId = porClave2018.get(r.coleccion + '|' + r.cd + '|' + r.pista) ?? null
+            musicaId = porClave.get(r.coleccion + '|' + r.cd + '|' + r.pista) ?? null
             if (musicaId) break
           }
           if (!musicaId) {
-            const candidatas = porTitulo2018.get(normalize(mu.titulo))
+            const candidatas = porTitulo.get(normalize(mu.titulo))
             if (candidatas?.length === 1) musicaId = candidatas[0]
           }
           if (!musicaId) continue
@@ -468,10 +474,10 @@ export const useDataStore = create<DataState>((set, get) => {
             ejerciciosById[ejId] = { ...ejerciciosById[ejId], musicasId: [...ejerciciosById[ejId].musicasId, musicaId] }
             ejerciciosMigrados = true
           }
-          coleccionesTocadas2018.add(musica.coleccion)
+          coleccionesTocadas.add(musica.coleccion)
         }
       }
-      for (const col of coleccionesTocadas2018) {
+      for (const col of coleccionesTocadas) {
         const musicasCol = musicasOrder.map((id) => musicasById[id]).filter((m): m is Musica => !!m && m.coleccion === col).map(toMusicaBase)
         saveMusicasColeccion(col, musicasCol)
       }

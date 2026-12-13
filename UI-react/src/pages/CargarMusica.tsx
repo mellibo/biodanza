@@ -42,7 +42,7 @@ interface ArchivoEscaneado {
   // nombre de carpeta/archivo (ver clavesEscaneo.ts). Cuando está
   // presente se usa como idMusica al importar (ver importarCarpeta), en
   // vez de la ruta, para que la música quede vinculable por clave con
-  // catálogos externos (CIMEB, .bio, etc.) igual que si se hubiera
+  // catálogos externos (un catálogo de ejercicios, un .bio, etc.) igual que si se hubiera
   // cargado "Desde Excel".
   claveDetectada: string | null
   // Ejercicio(s) vinculados según el Excel de catálogo de la colección
@@ -635,7 +635,7 @@ export function CargarMusica() {
         // Si se pudo determinar la clave real "CD:pista" (Excel de
         // catálogo o máscaras de nombre, ver escanearCarpeta), se usa esa
         // -- así la música queda vinculable por clave con catálogos
-        // externos (CIMEB, .bio, etc.), igual que si se hubiera cargado
+        // externos (un catálogo de ejercicios, un .bio, etc.), igual que si se hubiera cargado
         // "Desde Excel". Si no, se arma con el nombre de archivo real
         // (estable), no con el título (a.titulo puede salir de metadatos
         // y variar entre escaneos del mismo archivo -- si el id cambiara

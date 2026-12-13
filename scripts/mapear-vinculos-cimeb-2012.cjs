@@ -54,7 +54,9 @@ for (const r of filas) {
 const pdf = JSON.parse(fs.readFileSync(jsonPath, 'utf8')).ejercicios
 // Nombres del catálogo base (a veces cortados a 80 caracteres o con espacios de más).
 const seedTxt = fs.readFileSync('../UI-react/src/data/ejercicios.generated.ts', 'utf8')
-const nombresBase = JSON.parse(seedTxt.slice(seedTxt.indexOf('= [') + 2, seedTxt.lastIndexOf(']') + 1)).map((e) => e.nombre)
+// El generado es TS con claves sin comillas ({ejercicio:...,musicas:[...]}),
+// por eso eval y no JSON.parse.
+const nombresBase = eval(seedTxt.slice(seedTxt.indexOf('= [') + 2, seedTxt.lastIndexOf(']') + 1)).map((e) => e.ejercicio.nombre)
 
 // CDs con numeración/contenido distinto entre el PDF y el disco: ahí no se
 // acepta "la misma clave" salvo que el título también coincida.

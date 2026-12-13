@@ -35,7 +35,9 @@ const csv = (nombre, encabezado, filas) => {
 
 const pdf = JSON.parse(fs.readFileSync(jsonPath, 'utf8')).ejercicios
 const seedTxt = fs.readFileSync('../UI-react/src/data/ejercicios.generated.ts', 'utf8')
-const seed = JSON.parse(seedTxt.slice(seedTxt.indexOf('= [') + 2, seedTxt.lastIndexOf(']') + 1)).filter((e) => e.coleccion === 'IBF')
+// El generado es TS con claves sin comillas ({ejercicio:...,musicas:[...]}),
+// por eso eval y no JSON.parse.
+const seed = eval(seedTxt.slice(seedTxt.indexOf('= [') + 2, seedTxt.lastIndexOf(']') + 1)).map((e) => e.ejercicio)
 const filas = XLSX.utils.sheet_to_json(XLSX.readFile('../UI/musica/IBF/IBF.xlsx').Sheets.IBF, { defval: '' })
 
 const porEjercicioXl = new Map()
