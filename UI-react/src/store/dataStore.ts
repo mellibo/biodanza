@@ -34,18 +34,31 @@ const STORAGE_KEYS = {
   colecciones: 'biosoft_colecciones',
   grupos: 'biosoft_grupos',
   musicaPrefix: 'biosoft_musica_',
-  origenMigrado: 'biosoft_origen_ejercicios_v2',
+  // Clave vieja del flag de migración de `origen` -- el campo ya no existe
+  // (ver types.ts), solo se borra si quedó escrita.
+  origenMigradoLegacy: 'biosoft_origen_ejercicios_v2',
 } as const
 
+// Se arma campo por campo a propósito (no `...base`): así un ejercicio
+// guardado por una versión anterior pierde acá mismo `detalle` y `origen`,
+// que se eliminaron por copyright (ver types.ts) -- si se spreadeara, esos
+// campos sobrevivirían en memoria y se volverían a grabar en localStorage.
 function buildEjercicio(base: EjercicioBase): Ejercicio {
   return {
-    ...base,
+    nombre: base.nombre,
+    grupo: base.grupo,
+    musicasId: base.musicasId ?? [],
     etiquetas: base.etiquetas ?? [],
-    origen: base.origen ?? 'cimeb2012',
     id: getEjercicioId(base.nombre),
     nombreNormalized: normalize(base.nombre),
     grupoNormalized: normalize(base.grupo),
   }
+}
+
+// ¿Este ejercicio guardado trae campos que ya no se guardan (detalle/origen)?
+// Si sí, hay que re-grabar el snapshot para que dejen de estar en disco.
+function tieneCamposEliminados(base: EjercicioBase): boolean {
+  return 'detalle' in base || 'origen' in base
 }
 
 // Adapta música persistida por versiones anteriores a este cambio (forma
@@ -114,7 +127,7 @@ interface DataState {
   getCarpetaColeccion: (coleccionNombre: string) => string | undefined
 
   addEjercicio: (base: EjercicioBase) => Ejercicio
-  updateEjercicio: (id: string, patch: Partial<Pick<EjercicioBase, 'grupo' | 'detalle' | 'etiquetas' | 'origen'>>) => void
+  updateEjercicio: (id: string, patch: Partial<Pick<EjercicioBase, 'grupo' | 'etiquetas'>>) => void
   removeEjercicio: (id: string) => void
   saveEjerciciosSnapshot: () => void
   updateMusica: (id: string, patch: Partial<Pick<MusicaBase, 'etiquetas'>>) => void
@@ -130,8 +143,8 @@ interface DataState {
   removeEtiquetaGlobal: (etiqueta: string) => void
   toggleColeccionCargar: (nombreColeccion: string, cargar: boolean) => void
   removeColeccion: (nombreColeccion: string) => void
-  // Crea (idOriginal null) o edita un ejercicio -- nombre, grupo, origen,
-  // detalle, etiquetas y músicas asociadas, todo junto (ver EjercicioModal).
+  // Crea (idOriginal null) o edita un ejercicio -- nombre, grupo, etiquetas
+  // y músicas asociadas, todo junto (ver EjercicioModal).
   // Renombrar cambia el id (se deriva del nombre): se re-apuntan las músicas.
   guardarEjercicio: (idOriginal: string | null, datos: DatosEjercicioEditable) => { ok: true; id: string } | { ok: false; error: string }
 }
@@ -199,7 +212,6 @@ export const useDataStore = create<DataState>((set, get) => {
         ejercicio = get().addEjercicio({
           nombre: row.Ejercicio,
           grupo: row.grupo || 'OTROS',
-          detalle: '',
           musicasId: [],
           etiquetas: [],
         })
@@ -351,7 +363,12 @@ export const useDataStore = create<DataState>((set, get) => {
     const ejerciciosOrder: string[] = []
     const savedEjercicios = readLocalStorage<EjercicioBase[]>(STORAGE_KEYS.ejercicios)
     const fuenteEjercicios = savedEjercicios ?? ejerciciosData
+    // Si lo guardado todavía trae detalle/origen, buildEjercicio ya los
+    // descarta y el snapshot se re-graba al final del init para sacarlos
+    // también de localStorage.
+    let limpiezaCamposEliminados = false
     for (const base of fuenteEjercicios) {
+      if (tieneCamposEliminados(base)) limpiezaCamposEliminados = true
       const ejercicio = buildEjercicio(base)
       ejerciciosById[ejercicio.id] = ejercicio
       ejerciciosOrder.push(ejercicio.id)
@@ -383,7 +400,7 @@ export const useDataStore = create<DataState>((set, get) => {
     // este cambio, y buildMusica() ya devuelve ids con el esquema nuevo, así
     // que sin este paso un ejercicio viejo se queda sin ninguna música
     // vinculada. Un id que ya resuelve directo no se toca.
-    let ejerciciosMigrados = false
+    let ejerciciosMigrados = limpiezaCamposEliminados
     for (const id of ejerciciosOrder) {
       const ejercicio = ejerciciosById[id]
       let cambioEsteEjercicio = false
@@ -400,22 +417,15 @@ export const useDataStore = create<DataState>((set, get) => {
       }
     }
 
-    // Una sola vez: todo ejercicio que no sea del CIMEB 2018 es del CIMEB
-    // 2012 (el atributo "origen" se agregó después; un "otro" que se hubiera
-    // guardado antes de esa decisión pasa a 2012).
-    const origenMigrado = readLocalStorage<boolean>(STORAGE_KEYS.origenMigrado) === true
-    if (!origenMigrado) {
-      for (const id of ejerciciosOrder) {
-        const e = ejerciciosById[id]
-        if (e.origen !== 'cimeb2018' && e.origen !== 'cimeb2012') ejerciciosById[id] = { ...e, origen: 'cimeb2012' }
-      }
-      ejerciciosMigrados = true
-      writeLocalStorage(STORAGE_KEYS.origenMigrado, true)
+    // Resto de la migración del viejo atributo "origen": ya no existe, así
+    // que solo se limpia el flag que marcaba esa migración.
+    if (readLocalStorage<boolean>(STORAGE_KEYS.origenMigradoLegacy) !== null) {
+      removeLocalStorage(STORAGE_KEYS.origenMigradoLegacy)
     }
 
-    // Seed de CIMEB 2018: agrega los ejercicios del catálogo 2018 que falten
-    // y vincula sus músicas contra las colecciones ya cargadas (mismo criterio
-    // que importarEjerciciosCimeb, ahora automático). El merge es incremental:
+    // Seed del catálogo 2018: agrega los ejercicios que falten (SOLO el
+    // nombre y el grupo -- nada de detalle, ver types.ts) y vincula sus
+    // músicas contra las colecciones ya cargadas. El merge es incremental:
     // ejercicios ya importados (con sus vínculos) no se tocan.
     {
       const porClave2018 = new Map<string, string>()
@@ -752,8 +762,6 @@ export const useDataStore = create<DataState>((set, get) => {
     const ejercicio = buildEjercicio({
       nombre,
       grupo,
-      origen: datos.origen,
-      detalle: datos.detalle,
       etiquetas: datos.etiquetas,
       musicasId: Array.from(musicasDespues),
     })

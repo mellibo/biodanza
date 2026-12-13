@@ -122,7 +122,7 @@ for (const e of pdf) {
     musicas.push({ titulo: m.titulo, artista: m.artista, duracion: m.duracion, coleccion: 'IBF ' + r.k + ' (' + r.como + ')', referencias: [{ coleccion: 'IBF', cd, pista }] })
     vinculos++
   }
-  if (musicas.length) salida.push({ nombre, grupo: e.grupo, detalle: '', musicas })
+  if (musicas.length) salida.push({ nombre, grupo: e.grupo, musicas })
 }
 
 fs.writeFileSync(salidaJson, JSON.stringify({ fuente: 'CIMEB 2012 (vínculos que faltan)', ejercicios: salida }, null, 2), 'utf8')

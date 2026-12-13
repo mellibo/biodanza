@@ -127,12 +127,13 @@ const ejercicios = posiciones.map((p, i) => {
     const sig = textoBloque.findIndex((l, j) => j > a && /^(Resumen|Línea de vivencia principal|Objetivo|Proyección existencial|Descripción o consigna|Campo semántico lingüístico|Momento adecuado en la curva-sesión|Nivel|Autor(es|a|as)? de la danza)\s*$/i.test(l.trim()))
     return textoBloque.slice(a + 1, sig === -1 ? undefined : sig).map((l) => l.trim()).filter(Boolean).join(' ')
   }
-  const partes = [['Resumen', seccion('Resumen')], ['Objetivo', seccion('Objetivo')], ['Descripción o consigna', seccion('Descripción o consigna')]]
-  const detalle = partes.filter(([, v]) => v).map(([k, v]) => k + ': ' + v).join('<br/>')
+  // Del catálogo solo se toma el NOMBRE (y el grupo) + las músicas: el texto
+  // descriptivo (Resumen/Objetivo/Descripción) NO se extrae por copyright
+  // (ver UI-react/src/types.ts), así que `seccion()` queda solo para la
+  // detección de límites del bloque de música.
   return {
     nombre: p.nombre,
     grupo: p.grupo,
-    detalle,
     musicas: parseMusicas(iMusica === -1 ? [] : bloque.slice(iMusica + 1)),
   }
 })

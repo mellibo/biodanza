@@ -121,11 +121,12 @@ def parsear(pdf):
                 ej['secciones'].setdefault(seccion, [])
             if seccion != 'Música':
                 ej['secciones'].setdefault(seccion, []).append(texto)
+    # Del catalogo solo se toma el NOMBRE (y el grupo) + las musicas: el texto
+    # descriptivo de cada ejercicio NO se incluye por copyright (ver
+    # UI-react/src/types.ts).
     salida = []
     for e in ejercicios:
-        partes = [(k, ' '.join(v).strip()) for k, v in e['secciones'].items() if ' '.join(v).strip()]
-        detalle = '<br/>'.join((k + ': ' if k != 'Descripción' else '') + v for k, v in partes)
-        salida.append({'nombre': e['nombre'], 'grupo': e['grupo'], 'detalle': detalle, 'musicas': e['musicas']})
+        salida.append({'nombre': e['nombre'], 'grupo': e['grupo'], 'musicas': e['musicas']})
     return salida
 
 

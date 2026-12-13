@@ -3,22 +3,15 @@
 // y diccionario (propiedades "x<id>" colgadas del mismo array); acá se
 // reemplaza por Record<string, T> + arrays derivados, ver src/store/dataStore.ts.
 
-// De dónde viene un ejercicio: los catálogos del CIMEB (2012 = catálogo IBF,
-// 2018 = Escuela de Buenos Aires/Toro-Terrén) u otro origen (propios, etc.).
-export type OrigenEjercicio = 'cimeb2012' | 'cimeb2018' | 'otro'
-export const ORIGENES_EJERCICIO: Array<{ valor: OrigenEjercicio; etiqueta: string }> = [
-  { valor: 'cimeb2012', etiqueta: 'CIMEB 2012' },
-  { valor: 'cimeb2018', etiqueta: 'CIMEB 2018' },
-  { valor: 'otro', etiqueta: 'Otro' },
-]
-
+// De un ejercicio se guarda SOLO el nombre (+ grupo, etiquetas y las músicas
+// asociadas): el detalle/descripción y el origen (de qué catálogo del CIMEB
+// venía) se eliminaron a propósito por copyright -- no se pueden incluir los
+// textos de los catálogos. Los campos `detalle`/`origen` que puedan quedar en
+// ejercicios guardados por versiones anteriores se descartan al cargar (ver
+// buildEjercicio en dataStore.ts).
 export interface EjercicioBase {
   nombre: string
   grupo: string
-  // Ausente en ejercicios guardados antes de existir el campo -- se lee
-  // como 'otro' (ver buildEjercicio en dataStore.ts).
-  origen?: OrigenEjercicio
-  detalle: string
   musicasId: string[]
   // Etiquetas libres (ver src/store/etiquetasStore.ts) -- mismo mecanismo
   // que en Clase/Musica, vocabulario compartido entre las 3 entidades.
@@ -214,8 +207,6 @@ export interface ResultadoImportacionClases {
 export interface DatosEjercicioEditable {
   nombre: string
   grupo: string
-  origen: OrigenEjercicio
-  detalle: string
   etiquetas: string[]
   musicasId: string[]
 }

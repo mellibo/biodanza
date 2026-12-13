@@ -25,8 +25,6 @@ function asociar(ejercicio: Ejercicio, musica: Musica) {
   guardarEjercicio(ejercicio.id, {
     nombre: ejercicio.nombre,
     grupo: ejercicio.grupo,
-    origen: ejercicio.origen ?? 'cimeb2012',
-    detalle: ejercicio.detalle,
     etiquetas: ejercicio.etiquetas,
     musicasId: [...ejercicio.musicasId, musica.id],
   })

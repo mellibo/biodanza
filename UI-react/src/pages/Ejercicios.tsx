@@ -5,7 +5,6 @@ import { buscarEjercicios, filtrarMusica } from '../lib/search'
 import { Pagination } from '../components/Pagination'
 import { EjercicioModal } from '../components/EjercicioModal'
 import { getPreferenciaAsociacion, setPreferenciaAsociacion, type PreferenciaAsociacion } from '../lib/useAsociarMusicaEjercicio'
-import { ORIGENES_EJERCICIO, type OrigenEjercicio } from '../types'
 
 const PAGE_SIZE = 15
 
@@ -28,7 +27,6 @@ export function Ejercicios() {
 
   const [buscar, setBuscar] = useState('')
   const [grupo, setGrupo] = useState('TODOS')
-  const [origen, setOrigen] = useState<'todos' | OrigenEjercicio>('todos')
   const [etiquetaFilter, setEtiquetaFilter] = useState('')
   const [colapsado, setColapsado] = useState(false)
   const [page, setPage] = useState(1)
@@ -43,12 +41,11 @@ export function Ejercicios() {
   const resultados = useMemo(
     () =>
       buscarEjercicios(ejerciciosOrder, ejerciciosById, getMusicasForEjercicio, buscar, grupo)
-        .filter((e) => origen === 'todos' || (e.origen ?? 'cimeb2012') === origen)
         .filter((e) => !etiquetaFilter || (e.etiquetas ?? []).some((et) => et.toUpperCase().includes(etiquetaFilter.toUpperCase()))),
-    [ejerciciosOrder, ejerciciosById, getMusicasForEjercicio, buscar, grupo, origen, etiquetaFilter],
+    [ejerciciosOrder, ejerciciosById, getMusicasForEjercicio, buscar, grupo, etiquetaFilter],
   )
 
-  useEffect(() => setPage(1), [buscar, grupo, origen, etiquetaFilter])
+  useEffect(() => setPage(1), [buscar, grupo, etiquetaFilter])
 
   const paginaActual = resultados.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
@@ -92,22 +89,6 @@ export function Ejercicios() {
                   value={buscar}
                   onChange={(e) => setBuscar(e.target.value)}
                 />{' '}
-                <label className="control-label" htmlFor="selOrigen">
-                  Origen:{' '}
-                </label>
-                <select
-                  id="selOrigen"
-                  className="form-control"
-                  value={origen}
-                  onChange={(e) => setOrigen(e.target.value as 'todos' | OrigenEjercicio)}
-                >
-                  <option value="todos">Todos</option>
-                  {ORIGENES_EJERCICIO.map((o) => (
-                    <option key={o.valor} value={o.valor}>
-                      {o.etiqueta}
-                    </option>
-                  ))}
-                </select>{' '}
                 <label className="control-label" htmlFor="inputEtiquetaFiltro">
                   Etiqueta:{' '}
                 </label>
@@ -158,8 +139,7 @@ export function Ejercicios() {
                     <tr key={ejercicio.id}>
                       <td>
                         <a onClick={() => setSeleccionadoId(ejercicio.id)}>
-                          {ejercicio.nombre} ({ejercicio.grupo}){' '}
-                          <span className="label label-default">{ORIGENES_EJERCICIO.find((o) => o.valor === (ejercicio.origen ?? 'cimeb2012'))?.etiqueta}</span>
+                          {ejercicio.nombre} ({ejercicio.grupo})
                         </a>
                       </td>
                       <td>

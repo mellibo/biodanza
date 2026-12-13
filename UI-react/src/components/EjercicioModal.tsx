@@ -4,7 +4,7 @@ import { useDataStore } from '../store/dataStore'
 import { useEscToClose } from '../lib/useEscToClose'
 import { EtiquetasEditor } from './EtiquetasEditor'
 import { BuscarMusicaModal } from './BuscarMusicaModal'
-import { ORIGENES_EJERCICIO, type Ejercicio, type OrigenEjercicio } from '../types'
+import type { Ejercicio } from '../types'
 
 // Editor de ejercicio (basado en modalEjercicioController + modalEjercicio.html,
 // UI/biosoft.html:114-185, que era de solo lectura). Con `ejercicio` null crea
@@ -13,11 +13,6 @@ interface EjercicioModalProps {
   ejercicio: Ejercicio | null
   onClose: () => void
 }
-
-// El detalle se guarda como HTML con <br/> (viene así de los catálogos); en el
-// editor se muestra con saltos de línea normales.
-const aTexto = (html: string) => html.replace(/<br\s*\/?>/gi, '\n')
-const aHtml = (texto: string) => texto.replace(/\r?\n/g, '<br/>')
 
 export function EjercicioModal({ ejercicio, onClose }: EjercicioModalProps) {
   useEscToClose(onClose)
@@ -28,8 +23,6 @@ export function EjercicioModal({ ejercicio, onClose }: EjercicioModalProps) {
 
   const [nombre, setNombre] = useState(ejercicio?.nombre ?? '')
   const [grupo, setGrupo] = useState(ejercicio?.grupo ?? '')
-  const [origen, setOrigen] = useState<OrigenEjercicio>(ejercicio?.origen ?? 'otro')
-  const [detalle, setDetalle] = useState(aTexto(ejercicio?.detalle ?? ''))
   const [etiquetas, setEtiquetas] = useState<string[]>(ejercicio?.etiquetas ?? [])
   const [musicasId, setMusicasId] = useState<string[]>(ejercicio?.musicasId ?? [])
   const [buscandoMusica, setBuscandoMusica] = useState(false)
@@ -39,8 +32,6 @@ export function EjercicioModal({ ejercicio, onClose }: EjercicioModalProps) {
     const r = guardarEjercicio(ejercicio?.id ?? null, {
       nombre,
       grupo,
-      origen,
-      detalle: aHtml(detalle),
       etiquetas,
       musicasId,
     })
@@ -80,7 +71,7 @@ export function EjercicioModal({ ejercicio, onClose }: EjercicioModalProps) {
               </div>
               <div className="form-group">
                 <label className="col-sm-2 control-label">Grupo</label>
-                <div className="col-sm-4">
+                <div className="col-sm-10">
                   <input type="text" className="form-control" list="gruposEjercicio" value={grupo} onChange={(e) => setGrupo(e.target.value)} />
                   <datalist id="gruposEjercicio">
                     {grupos
@@ -89,22 +80,6 @@ export function EjercicioModal({ ejercicio, onClose }: EjercicioModalProps) {
                         <option key={g.idGrupo} value={g.nombre} />
                       ))}
                   </datalist>
-                </div>
-                <label className="col-sm-2 control-label">Origen</label>
-                <div className="col-sm-4">
-                  <select className="form-control" value={origen} onChange={(e) => setOrigen(e.target.value as OrigenEjercicio)}>
-                    {ORIGENES_EJERCICIO.map((o) => (
-                      <option key={o.valor} value={o.valor}>
-                        {o.etiqueta}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="form-group">
-                <label className="col-sm-2 control-label">Detalle</label>
-                <div className="col-sm-10">
-                  <textarea className="form-control" rows={8} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
                 </div>
               </div>
               <div className="form-group">

@@ -81,12 +81,9 @@ for (const e of pdf) {
   }
   if (norm(app) !== norm(e.nombre)) nombres.push([e.nombre, app])
   const ejApp = seed.find((s) => s.nombre === app)
+  // Solo se compara el grupo: la app ya no guarda el detalle de los
+  // ejercicios (se quitó por copyright, ver UI-react/src/types.ts).
   if (norm(ejApp.grupo) !== norm(e.grupo)) datos.push([e.nombre, 'grupo distinto', e.grupo, ejApp.grupo])
-  const a = textoPlano(ejApp.detalle)
-  const b = textoPlano(e.detalle)
-  const sim = similitud(a, b)
-  if (!a && b) datos.push([e.nombre, 'detalle vacío en la app', b.slice(0, 200), ''])
-  else if (sim < 0.6) datos.push([e.nombre, 'detalle distinto (similitud ' + sim.toFixed(2) + ')', b.slice(0, 200), a.slice(0, 200)])
 
   const kx = claveXl(app)
   const enApp = kx ? porEjercicioXl.get(kx) : new Set()
@@ -120,7 +117,7 @@ csv('musicas-titulo-distinto.csv', ['Clave', 'Título PDF', 'Artista PDF', 'Tít
 
 const cds = (set) => [...new Set([...set].map((c) => c.slice(0, 2)))].sort().join(',')
 console.log('Ejercicios en el PDF:', pdf.length, '| IBF en la app:', seed.length)
-console.log('  sin cargar:', sinCargar.length, '| con nombre distinto:', nombres.length, '| diferencias de grupo/detalle:', datos.length)
+console.log('  sin cargar:', sinCargar.length, '| con nombre distinto:', nombres.length, '| diferencias de grupo:', datos.length)
 console.log('Músicas distintas en el PDF:', claves.size, '(CDs ' + cds(claves.keys()) + ') | en el Excel:', musicaXl.size, '(CDs ' + cds(musicaXl.keys()) + ')')
 console.log('  vínculos que faltan en la app:', vinculos.filter((v) => v[1].startsWith('falta')).length, '| que sobran:', vinculos.filter((v) => v[1].startsWith('sobra')).length)
 console.log('  claves del PDF que no existen en el Excel:', [...claves.keys()].filter((c) => !musicaXl.has(c)).length)
